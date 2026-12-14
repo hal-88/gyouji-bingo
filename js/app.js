@@ -141,7 +141,8 @@
       },
       {
         step: 'その3', h: '4枚を台紙に<br>貼ったら完成',
-        p: '4人の紙を <strong>パズルみたいに</strong> 貼ると、<br>5×5の <strong>ビンゴカード</strong> のできあがり。<br>紙の入れ方は <strong>チームの自由</strong>。<br>' + (FIRST ? `まん中は、1球目に出る <strong>${CENTER}</strong>。` : 'まん中は、はじめから〇の <strong>フリー</strong>。'),
+        p: '4人の紙を <strong>パズルみたいに</strong> 貼ると、<br>5×5の <strong>ビンゴカード</strong> のできあがり。<br>紙の入れ方は <strong>チームの自由</strong>。<br>' + (FIRST ? `まん中のマスは <strong>${CENTER}</strong>。` :   // 1球目に出ることは言わない（12/14 ゆぐ）
+ 'まん中は、はじめから〇の <strong>フリー</strong>。'),
         pic: `<div class="sheet"><div class="paper paper-55">${CARD.map(q => q ? `<div class="q${q}"></div>` : FREE0).join('')}</div></div>`,
       },
       {

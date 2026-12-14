@@ -124,16 +124,17 @@
       html += `<section class="page piece-page"><div class="piece-row">${piece('tate')}${piece('tate')}</div>${piece('yoko')}${piece('yoko')}</section>`;
     }
     // 5×5 の台紙：1チーム1枚。マスだけ（紙の入れ方は自由）。
-    // まん中は「忘年会」（events.js の first: true。1球目でかならず出るので、〇は自分でつける）。first がなければ、はじめから〇のフリー
+    // まん中は「忘年会」（events.js の first: true。抽選で出たら、〇は自分でつける）。first がなければ、はじめから〇のフリー
     const first = window.BINGO_EVENTS.find(e => e.first);
     const center = first ? `<div class="free">${first.name}</div>` : '<div class="free open">フリー</div>';
-    const centerNote = first ? `まん中の「${first.name}」は、1球目でかならず出るよ。` : 'まん中はフリー（はじめから〇）。';
+    // 「忘年会が1球目に出る」ことは紙に書かない（12/14 ゆぐ「書いてはダメ」。当日のお楽しみ）
+    const centerNote = first ? '' : 'まん中はフリー（はじめから〇）。';
     const cells = Array.from({ length: 25 }, (_, i) => i === 12 ? center : '<i></i>').join('');
     for (let t = 0; t < CFG.teams; t++) {
       html += `<section class="page board-page">
         <div class="board-head"><h1>${title}</h1><div class="team"><span>チーム名</span></div></div>
         <div class="grid55">${cells}</div>
-        <div class="board-foot">4人の紙を、字の向きをそろえて貼ろう。ならべ方はチームの自由。<br>${centerNote}画面に出た行事に〇。<br>たて・よこ・ななめ 1列そろったら <b>「ビンゴ！」</b></div>
+        <div class="board-foot">4人の紙を、字の向きをそろえて貼ろう。ならべ方はチームの自由。<br>${centerNote}出た行事に〇をつけよう。<br>たて・よこ・ななめ 1列そろったら <b>「ビンゴ！」</b></div>
       </section>`;
     }
     document.getElementById('pages').innerHTML = html;
