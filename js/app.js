@@ -3,6 +3,10 @@
   const CFG = window.BINGO_CONFIG;
   // 出やすさ＝年に何回あったか（count）。書いていない行事は、あった月の数
   const EVENTS = window.BINGO_EVENTS.map(e => ({ ...e, count: e.count || e.months.length }));
+  // カードのまん中のマスの行事（events.js の first: true）。1球目でかならず出る、にじ色の玉
+  const FIRST = EVENTS.find(e => e.first);
+  const NIJI = 'niji', NIJI_COLORS = ['#ff857c', '#ffb979', '#ffe479', '#82dc9c', '#80d4ff', '#7782d9', '#cb8aec'];   // 字が読みやすいように少しうすい7色（12/14 ゆぐ）
+  const NIJI_KOI = ['#ff3324', '#ff8a1f', '#ffd21f', '#2fc45a', '#2bb8ff', '#1c2fbf', '#a83ce0'];   // 紙ふぶき用のこい7色（うすい放射線の上でも見えるように）
   const STORE = 'gyouji-bingo-v1';
   const $ = s => document.querySelector(s);
 
@@ -117,9 +121,11 @@
 
   // ---------- ルール ----------
   const Rules = (() => {
-    // 5×5 のカードの形：1＝左上の横長、2＝右上のたて長、3＝左下のたて長、4＝右下の横長、0＝まん中のフリー
+    // 5×5 のカードの形（ならべ方の例。本番はチームの自由）：1＝左上の横長、2＝右上のたて長、3＝左下のたて長、4＝右下の横長、0＝まん中のフリー
     const CARD = [1, 1, 1, 2, 2, 1, 1, 1, 2, 2, 3, 3, 0, 2, 2, 3, 3, 4, 4, 4, 3, 3, 4, 4, 4];
-    const FREE = '<div class="free hit">フリー</div>';
+    // まん中のマス：「忘年会」（1球目で出るので、3枚目の絵ではまだ〇なし・4枚目で〇）
+    const CENTER = FIRST ? FIRST.name : 'フリー';
+    const FREE = `<div class="free hit">${CENTER}</div>`, FREE0 = FIRST ? `<div class="free">${CENTER}</div>` : FREE;
     // 2×3 の紙の絵：1マスだけ、はじめから行事が書いてある
     const cells6 = at => Array.from({ length: 6 }, (_, i) => i === at ? '<div class="pre">書いて<br>ある</div>' : '<div>？</div>').join('');
     const slides = [
@@ -135,8 +141,8 @@
       },
       {
         step: 'その3', h: '4枚を台紙に<br>貼ったら完成',
-        p: '4人の紙を <strong>風車の形</strong> にならべて貼ると、<br>5×5の <strong>ビンゴカード</strong> のできあがり。<br>まん中は、はじめから〇の <strong>フリー</strong>。',
-        pic: `<div class="sheet"><div class="paper paper-55">${CARD.map(q => q ? `<div class="q${q}"></div>` : FREE).join('')}</div></div>`,
+        p: '4人の紙を <strong>パズルみたいに</strong> 貼ると、<br>5×5の <strong>ビンゴカード</strong> のできあがり。<br>紙の入れ方は <strong>チームの自由</strong>。<br>' + (FIRST ? `まん中は、1球目に出る <strong>${CENTER}</strong>。` : 'まん中は、はじめから〇の <strong>フリー</strong>。'),
+        pic: `<div class="sheet"><div class="paper paper-55">${CARD.map(q => q ? `<div class="q${q}"></div>` : FREE0).join('')}</div></div>`,
       },
       {
         step: 'その4', h: '画面に出た行事に<br>〇をつけよう',
@@ -176,7 +182,7 @@
     let playing = false, level = 3, offsets = [0, 0, 0], blockH = [0, 0, 0], last = 0, built = false;
 
     function build() {
-      const list = shuffle(EVENTS);
+      const list = shuffle(EVENTS.filter(e => !e.first));   // まん中の「忘年会」は流さない（マスに書かないように）
       const lanes = Array.from({ length: LANES }, () => []);
       list.forEach((e, k) => lanes[k % LANES].push(e));
       lanesBox.innerHTML = lanes.map(items => {
@@ -319,6 +325,16 @@
     const ring = (x, y, rad, c, w) => { cx.strokeStyle = c; cx.lineWidth = w; cx.beginPath(); cx.arc(x, y, rad, 0, 7); cx.stroke(); };
     const line = (pts, c, w) => { cx.strokeStyle = c; cx.lineWidth = w; cx.beginPath(); pts.forEach(([x, y], i) => i ? cx.lineTo(x, y) : cx.moveTo(x, y)); cx.stroke(); };
     function drawBall(b) {
+      if (b.c === NIJI) {   // にじ色の玉：7色に切り分けたビーチボールの形（ころがると回って見える）
+        const n = NIJI_COLORS.length, step = Math.PI * 2 / n;
+        disc(b.x, b.y, r, KON);
+        NIJI_COLORS.forEach((c, i) => {
+          cx.fillStyle = c; cx.beginPath(); cx.moveTo(b.x, b.y);
+          cx.arc(b.x, b.y, r - .16, b.rot + i * step, b.rot + (i + 1) * step + .03); cx.fill();
+        });
+        disc(b.x, b.y, r * .3, '#fff');
+        return;
+      }
       disc(b.x, b.y, r, KON); disc(b.x, b.y, r - .16, b.c);
       // ビンゴ玉の白い丸じるし（ころがると回って見える）
       disc(b.x + Math.cos(b.rot) * r * .3, b.y + Math.sin(b.rot) * r * .3, r * .42, b.c === '#ffffff' ? KON : '#fff');
@@ -413,7 +429,10 @@
     let focusTimer;
     const byName = Object.fromEntries(EVENTS.map(e => [e.name, e]));
     // 玉の色は出やすさ（年に何回あったか）で決める：年1回＝赤、年2〜3回＝水色、年4回以上＝白
-    const tierColor = e => (e.count >= 4 ? '#ffffff' : e.count >= 2 ? '#2bb8ff' : '#ff3324');
+    // まん中のマスの行事（忘年会）だけ、にじ色
+    const tierColor = e => (e.first ? NIJI : e.count >= 4 ? '#ffffff' : e.count >= 2 ? '#2bb8ff' : '#ff3324');
+    // 大きな玉に色をつける（にじ色は CSS の [data-niji] がかく）
+    const paint = c => { ball.style.background = c === NIJI ? '' : c; ball.toggleAttribute('data-niji', c === NIJI); };
     const leftColors = () => shuffle(EVENTS.filter(e => !drawn.includes(e.name)).map(tierColor));
     // loaded：玉をマシンに入れ終わったか（入れる演出は最初の1回だけ）
     let drawn = [], loaded = false, spinning = false, loading = false, loadRun = 0;
@@ -458,7 +477,7 @@
       fit();
     }
     function showMonths(e) {
-      monthsEl.textContent = e ? (e.count > 1 ? `${fmtMonths(e.months)}　年${e.count}回` : `${fmtMonths(e.months)}の行事`) : '';
+      monthsEl.textContent = e ? e.first ? 'カードのまん中に〇をつけよう' : (e.count > 1 ? `${fmtMonths(e.months)}　年${e.count}回` : `${fmtMonths(e.months)}の行事`) : '';
       placeMonths();
     }
     function render() {
@@ -476,33 +495,38 @@
           `<span${n === newest ? ' class="maru"' : ''}>${n}</span>`).join('')}</p></div>`;
       }).join('');
       fitTable();
+      // 玉の色の見方：にじ色の行は、忘年会が出るまでだけ見せる
+      $('#legend-niji').style.display = FIRST && !drawn.includes(FIRST.name) ? '' : 'none';
       $('#draw-go').disabled = left === 0;
       $('#draw-go').textContent = left === 0 ? 'ぜんぶ出たよ' : loading ? 'とばす' : loaded ? 'まわす' : '玉を入れる';
     }
     function showLast() {
-      clearTimeout(focusTimer); scr.classList.remove('focus', 'tame');
+      clearTimeout(focusTimer); scr.classList.remove('focus', 'tame', 'niji');
       const e = byName[drawn[drawn.length - 1]];
       Machine.setBalls(loaded ? leftColors() : []);
-      ball.style.background = e ? tierColor(e) : '';
+      paint(e ? tierColor(e) : '');
       // 出た行事があるときは大きな赤い玉、まだのときはビンゴマシンを見せる
       scr.classList.toggle('mc', !e);
       if (e) { showName(e.name, 'pop'); showMonths(e); }
       else { showName('', 'idle'); showMonths(null); }
     }
-    // のこりの行事から、回数が多いほど出やすく1つえらぶ
+    // のこりの行事から、回数が多いほど出やすく1つえらぶ。ただし「忘年会」（first）がまだなら、かならずそれ（＝1球目）
     function pick() {
       const pool = EVENTS.filter(e => !drawn.includes(e.name));
+      const first = pool.find(e => e.first);
+      if (first) return first;
       let r = rand(pool.reduce((s, e) => s + e.count, 0));
       for (const e of pool) { if (r < e.count) return e; r -= e.count; }
       return pool[pool.length - 1];
     }
     // 出たしゅんかんの「ピカッ」と集中線（アニメーションを最初からやり直す）
-    function fx() {
-      ['#draw-flash', '#draw-shuchu'].forEach(sel => { const el = $(sel); el.classList.remove('on'); void el.offsetWidth; el.classList.add('on'); });
+    function fx(noFlash) {
+      (noFlash ? ['#draw-shuchu'] : ['#draw-flash', '#draw-shuchu']).forEach(sel => { const el = $(sel); el.classList.remove('on'); void el.offsetWidth; el.classList.add('on'); });
     }
     // 最初の1回：行事の名前を書いた玉を、1つずつマシンに入れる（はじめはゆっくり、だんだん速く）
     function load() {
-      const run = ++loadRun, order = shuffle(EVENTS), total = order.length;
+      // にじ色の「忘年会」はいちばん最初に入れる（ゆっくり見せる3このうちの1こ目）
+      const run = ++loadRun, order = FIRST ? [FIRST, ...shuffle(EVENTS.filter(e => !e.first))] : shuffle(EVENTS), total = order.length;
       const box = $('#draw-loader'), cnt = $('#load-count b');
       loading = true; render();
       clearTimeout(focusTimer); scr.classList.add('focus', 'mc', 'loading');
@@ -535,8 +559,8 @@
         const el = document.createElement('div');
         el.className = 'lb'; el.textContent = name;
         const c = tierColor(order[idx]);
-        el.style.background = c;
-        el.style.color = c === '#ff3324' ? '#fff' : 'var(--kon)';
+        if (c === NIJI) el.classList.add('niji');
+        else { el.style.background = c; el.style.color = c === '#ff3324' ? '#fff' : 'var(--kon)'; }
         el.style.fontSize = `calc(var(--u)*${Math.min(3.4, 14.5 / name.length).toFixed(2)})`;
         box.appendChild(el);
         // 左で名前を見せてから、山なりにかごの上へ投げ入れる（横はまっすぐ、たては上がって落ちる）
@@ -564,10 +588,10 @@
       spinning = true;
       $('#draw-go').disabled = true;
       clearTimeout(focusTimer);
-      const result = pick();
+      const result = pick(), big = !!result.first;   // big＝にじ色の「忘年会」。ためを長く、出たときを派手にする
       // マシンをまん中に出して、ハンドルを回す（予定表はかくす）
       showMonths(null); showName('', 'run');
-      scr.classList.add('focus', 'mc');
+      scr.classList.remove('niji'); scr.classList.add('focus', 'mc');
       // だんだん速く5周回したところで、玉が1つ出口からレールをころがって出てくる（色で出やすさが分かる）
       const T = Machine.spinMs, color = tierColor(result);
       Machine.spin(true);
@@ -575,19 +599,28 @@
       setTimeout(() => {
         Sound.hit(600, .4, .09);                 // 受け皿に「コトン」
         // ため：出た玉が大きくなってまん中へ。ふるえながらふくらみ、ドラムがだんだん大きく
-        Machine.hideOut(); ball.style.background = color;
+        Machine.hideOut(); paint(color);
         showName('？？？', 'tame'); scr.classList.add('tame');
         let n = 0;
-        const roll = setInterval(() => { Sound.hit(2600, .12 + n * .014, .035); n++; }, 55);
+        const roll = setInterval(() => { Sound.hit(2600, Math.min(.5, .12 + n * .014), .035); n++; }, 55);
         setTimeout(() => {
           clearInterval(roll); scr.classList.remove('tame', 'mc');
           drawn.push(result.name); save();
           showName(result.name, 'pop'); showMonths(result);
-          fx(); Sound.fanfare(); Confetti.burst();
+          fx(); Sound.fanfare(); Confetti.burst(big);
+          if (big) {
+            // にじ色の玉：うしろの放射線もにじ色で速く回り、紙ふぶきと集中線を4回おかわり、ファンファーレを3回
+            scr.classList.add('niji');
+            [1, 2, 3, 4].forEach(k => setTimeout(() => {
+              if (!scr.classList.contains('niji')) return;
+              fx(true); Confetti.burst(true); if (k < 3) Sound.fanfare();
+            }, k * 450));
+          }
           Machine.setBalls(leftColors());
           spinning = false; render();
-          focusTimer = setTimeout(() => scr.classList.remove('focus'), 2000);   // 名前を見せてから、予定表にもどす
-        }, 750);
+          // 名前を見せてから、予定表にもどす（にじ色のときは長めに見せる）
+          focusTimer = setTimeout(() => scr.classList.remove('focus', 'niji'), big ? 5000 : 2000);
+        }, big ? 1500 : 750);
       }, T + 600);
     }
     function undo() {
@@ -614,15 +647,17 @@
     const cv = $('#confetti'), cx = cv.getContext('2d');
     const COLORS = ['#ff3324', '#1c2fbf', '#ffffff', '#2bb8ff', '#ff3324', '#ffffff'];   // 赤・青・白・水色
     let parts = [], running = false;
-    function burst() {
+    // big＝にじ色の玉のとき：7色＋白で、数を多く、画面いっぱいに広く
+    function burst(big) {
       cv.width = cv.clientWidth * devicePixelRatio; cv.height = cv.clientHeight * devicePixelRatio;
       const W = cv.width, H = cv.height;
-      for (let i = 0; i < 200; i++) {
+      const cols = big ? [...NIJI_KOI, '#ffffff'] : COLORS, wide = big ? .9 : .5;
+      for (let i = 0; i < (big ? 280 : 200); i++) {
         parts.push({
-          x: W * (.25 + Math.random() * .5), y: H * .45,
-          vx: (Math.random() - .5) * W * .018, vy: -(Math.random() * H * .028 + H * .008),
-          s: (6 + Math.random() * 8) * devicePixelRatio, r: Math.random() * 6, vr: (Math.random() - .5) * .4,
-          c: COLORS[i % COLORS.length], life: 1,
+          x: W * (.5 - wide / 2 + Math.random() * wide), y: H * .45,
+          vx: (Math.random() - .5) * W * (big ? .03 : .018), vy: -(Math.random() * H * .028 + H * .008),
+          s: (6 + Math.random() * 8) * devicePixelRatio * (big ? 1.3 : 1), r: Math.random() * 6, vr: (Math.random() - .5) * .4,
+          c: cols[i % cols.length], life: 1,
         });
       }
       if (!running) { running = true; requestAnimationFrame(step); }

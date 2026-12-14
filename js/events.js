@@ -12,6 +12,10 @@ window.BINGO_CONFIG = {
 };
 
 window.BINGO_EVENTS = [
+  // カードのまん中のマスの行事（first: true は1つだけ）。1球目でかならず出る、にじ色の玉。
+  // 2×3の紙にも、待ち時間に流れる名前にも出さない
+  { name: '忘年会',           months: [12],                  count: 1, first: true },
+
   // 年4回以上（白い玉）8こ
   { name: '全校朝礼',         months: [5, 6, 7, 8, 11, 12],  count: 6 },
   { name: '食育指導',         months: [6, 7, 9, 10, 11, 12], count: 6 },

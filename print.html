@@ -6,7 +6,7 @@
 <link rel="stylesheet" href="css/fonts.css?v=1">
 <style>
   /* 本編と同じ 黄・赤・青・白。紙に刷るところは白地に青い線（インクを使いすぎない）
-     カードは 2×3 の紙4枚を風車の形にならべた 5×5（まん中はフリー） */
+     カードは 2×3 の紙4枚をならべた 5×5（まん中はフリー）。ならべ方はチームの自由 */
   @page { size: A4 portrait; margin: 10mm; }
   :root {
     --paper: #ffd21f; --paper-l: #ffe04f; --kon: #1c2fbf; --shu: #ff3324;
@@ -47,7 +47,7 @@
   .g23 div { border: 1px solid var(--kon); display: flex; align-items: center; justify-content: center; text-align: center; padding: 2mm;
     font-family: var(--pen); font-weight: 600; font-size: 13pt; line-height: 1.35; white-space: nowrap; }
 
-  /* 5×5 の台紙（1チーム1枚） */
+  /* 5×5 の台紙（1チーム1枚）。ふつうの5×5のマスだけ。紙をどこにどう入れるかは決めない（チームの自由） */
   .board-head { width: calc(var(--cell)*5); display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 6mm; }
   .board-head h1 { display: flex; align-items: center; gap: 3mm; font-weight: 900; font-size: 22pt; letter-spacing: .04em; line-height: 1; }
   .board-head h1::before { content: ""; width: 11mm; height: 11mm; border-radius: 50%; background: var(--shu); box-shadow: 1.2mm 1.5mm 0 var(--kon); margin-right: 1mm; }
@@ -55,16 +55,10 @@
   .board-head .team { display: flex; align-items: flex-end; width: 76mm; border-bottom: 2.5px solid var(--kon); padding-bottom: 1.5mm; }
   .board-head .team span { font-size: 11pt; font-weight: 900; letter-spacing: .08em; color: #fff; background: var(--kon); border-radius: 999px; padding: 1mm 4mm; }
   .grid55 { display: grid; grid-template-columns: repeat(5, var(--cell)); grid-template-rows: repeat(5, var(--cell)); outline: 3px solid var(--kon); }
-  .slot { border: 1.5px solid var(--kon); display: grid; grid-auto-rows: 1fr; position: relative; }
-  .slot.yoko { grid-template-columns: repeat(3, 1fr); }
-  .slot.tate { grid-template-columns: repeat(2, 1fr); }
-  .slot i { border: .5px dotted #aab1e6; }
-  .slot::after { content: attr(data-label); position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); white-space: nowrap; background: #fff; padding: 1mm 3mm; font-size: 10pt; letter-spacing: .1em; color: #8a93d6; }
-  .slot.a { grid-area: 1 / 1 / 3 / 4; } .slot.b { grid-area: 1 / 4 / 4 / 6; }
-  .slot.c { grid-area: 4 / 3 / 6 / 6; } .slot.d { grid-area: 3 / 1 / 6 / 3; }
-  .free { grid-area: 3 / 3 / 4 / 4; border: 1.5px solid var(--kon); display: flex; align-items: center; justify-content: center; position: relative;
+  .grid55 i { border: 1px solid var(--kon); }
+  .free { border: 1px solid var(--kon); display: flex; align-items: center; justify-content: center; position: relative;
     font-weight: 900; font-size: 15pt; letter-spacing: .06em; }
-  .free::after { content: ""; position: absolute; inset: 14% 7%; border: 1.3mm solid var(--shu); border-radius: 50%; transform: rotate(-8deg); }   /* 赤ペンの丸 */
+  .free.open::after { content: ""; position: absolute; inset: 14% 7%; border: 1.3mm solid var(--shu); border-radius: 50%; transform: rotate(-8deg); }   /* 赤ペンの丸 */
   .board-foot { width: calc(var(--cell)*5); margin-top: 6mm; font-size: 12pt; line-height: 1.8; }
   .board-foot b { font-family: var(--dela); font-weight: 400; font-size: 15pt; color: var(--shu); letter-spacing: .04em; }
 
@@ -84,7 +78,7 @@
   <p id="note"></p>
 </div>
 <div id="pages"></div>
-<script src="js/events.js?v=5"></script>
+<script src="js/events.js?v=6"></script>
 <script>
   const CFG = window.BINGO_CONFIG;
   const people = CFG.teams * 4;
@@ -97,7 +91,7 @@
   function rng(seed) { return () => { seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed);
     t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
   function pickRare(rand) {
-    const list = window.BINGO_EVENTS.map(e => ({ name: e.name, count: e.count || e.months.length, r: rand() }));
+    const list = window.BINGO_EVENTS.filter(e => !e.first).map(e => ({ name: e.name, count: e.count || e.months.length, r: rand() }));
     list.sort((a, b) => a.count - b.count || a.r - b.r);
     return list.slice(0, people);
   }
@@ -129,13 +123,17 @@
     for (let t = 0; t < CFG.teams; t++) {
       html += `<section class="page piece-page"><div class="piece-row">${piece('tate')}${piece('tate')}</div>${piece('yoko')}${piece('yoko')}</section>`;
     }
-    // 5×5 の台紙：1チーム1枚。紙を貼る場所は風車の形、まん中はフリー
-    const slot = (pos, dir, label) => `<div class="slot ${pos} ${dir}" data-label="${label}">${'<i></i>'.repeat(6)}</div>`;
+    // 5×5 の台紙：1チーム1枚。マスだけ（紙の入れ方は自由）。
+    // まん中は「忘年会」（events.js の first: true。1球目でかならず出るので、〇は自分でつける）。first がなければ、はじめから〇のフリー
+    const first = window.BINGO_EVENTS.find(e => e.first);
+    const center = first ? `<div class="free">${first.name}</div>` : '<div class="free open">フリー</div>';
+    const centerNote = first ? `まん中の「${first.name}」は、1球目でかならず出るよ。` : 'まん中はフリー（はじめから〇）。';
+    const cells = Array.from({ length: 25 }, (_, i) => i === 12 ? center : '<i></i>').join('');
     for (let t = 0; t < CFG.teams; t++) {
       html += `<section class="page board-page">
         <div class="board-head"><h1>${title}</h1><div class="team"><span>チーム名</span></div></div>
-        <div class="grid55">${slot('a', 'yoko', '横長の紙')}${slot('b', 'tate', 'たて長の紙')}<div class="free">フリー</div>${slot('d', 'tate', 'たて長の紙')}${slot('c', 'yoko', '横長の紙')}</div>
-        <div class="board-foot">4人の紙を、字の向きをそろえて風車の形に貼ろう。まん中はフリー（はじめから〇）。<br>画面に出た行事に〇。たて・よこ・ななめ 1列そろったら <b>「ビンゴ！」</b></div>
+        <div class="grid55">${cells}</div>
+        <div class="board-foot">4人の紙を、字の向きをそろえて貼ろう。ならべ方はチームの自由。<br>${centerNote}画面に出た行事に〇。<br>たて・よこ・ななめ 1列そろったら <b>「ビンゴ！」</b></div>
       </section>`;
     }
     document.getElementById('pages').innerHTML = html;

@@ -14,6 +14,9 @@
   --gothic: "Zen Kaku Gothic New", "BIZ UDPGothic", "Yu Gothic UI", "Hiragino Kaku Gothic ProN", Meiryo, sans-serif;
   --pen: "Klee One", "UD デジタル 教科書体 NK-B", "BIZ UDPGothic", sans-serif;
   --rays: repeating-conic-gradient(from 0deg at 50% 50%, var(--paper) 0 7.5deg, var(--paper-l) 7.5deg 15deg);
+  /* にじ色（まん中のマスの「忘年会」の玉だけ）。7色のベタを切り分けた形。ぼかしなし */
+  --niji: conic-gradient(#ff857c 0 51.43deg, #ffb979 0 102.86deg, #ffe479 0 154.29deg, #82dc9c 0 205.71deg, #80d4ff 0 257.14deg, #7782d9 0 308.57deg, #cb8aec 0);
+  --niji-rays: repeating-conic-gradient(from 0deg at 50% 50%, #ff857c 0 8.571deg, #ffb979 0 17.143deg, #ffe479 0 25.714deg, #82dc9c 0 34.286deg, #80d4ff 0 42.857deg, #7782d9 0 51.429deg, #cb8aec 0 60deg);
 }
 * { box-sizing: border-box; margin: 0; padding: 0; }
 html, body { height: 100%; overflow: hidden; }
@@ -124,7 +127,7 @@ body.hide-cursor { cursor: none; }
 .paper { position: relative; display: grid; background: #fff; border: calc(var(--u)*.3) solid var(--kon); }
 .paper div { border: calc(var(--u)*.1) solid var(--kon); display: flex; align-items: center; justify-content: center;
   font-family: var(--pen); font-size: calc(var(--u)*3.4); }
-/* カードは 2×3 の紙を4枚、風車の形にならべた 5×5（まん中はフリー）。横長の紙＝赤、たて長の紙＝水色 */
+/* カードは 2×3 の紙を4枚ならべた 5×5（まん中はフリー。ならべ方は自由で、絵は例）。横長の紙＝赤、たて長の紙＝水色 */
 .pic-two { display: flex; align-items: center; gap: calc(var(--u)*3.4); }
 .pic-two > div { display: flex; flex-direction: column; align-items: center; gap: calc(var(--u)*2.2); }
 .pic-two b { font-weight: 900; font-size: calc(var(--u)*1.9); letter-spacing: .08em; color: #fff; background: var(--kon); border-radius: 999px; padding: calc(var(--u)*.2) calc(var(--u)*1.6); }
@@ -185,6 +188,11 @@ body.idle .op-ctrl { opacity: 0; pointer-events: none; }
   opacity: 0; pointer-events: none; transition: left .55s cubic-bezier(.3,.7,.2,1), opacity .2s; }
 #screen-draw.mc .machine { opacity: 1; }
 .ball.idle, .ball.run { display: none; }
+/* にじ色の玉（忘年会）：7色の切り分けがゆっくり回る。出たしゅんかんは、うしろの放射線もにじ色で速く回る（.niji は app.js がつけて、5秒で外す） */
+.ball[data-niji] { background: #fff; }
+.ball[data-niji]::before { content: ""; position: absolute; inset: 0; border-radius: 50%; background: var(--niji); animation: mawaru 5s linear infinite; }
+#screen-draw.niji .rays { background: var(--niji-rays); animation-duration: 3s; }
+.lb.niji { background: var(--niji); color: #fff; -webkit-text-stroke: .22em var(--kon); paint-order: stroke fill; }
 
 /* 玉を入れる演出：左に行事の名前を書いた玉が出て、かごへ飛んでいく。右に入った数 */
 .loader { position: absolute; inset: 0; pointer-events: none; }
@@ -208,7 +216,7 @@ body.idle .op-ctrl { opacity: 0; pointer-events: none; }
   background: #fff; border: calc(var(--u)*.4) solid var(--kon); border-radius: calc(var(--u)*1.6);
   box-shadow: calc(var(--u)*.8) calc(var(--u)*1) 0 var(--kon); padding: calc(var(--u)*1.2) calc(var(--u)*1.6) calc(var(--u)*1.4); }
 #screen-draw.focus.mc .legend { display: block; }
-#screen-draw.loading .legend { top: calc(var(--u)*35); }
+#screen-draw.loading .legend { top: calc(var(--u)*32); }   /* 4行（にじ色の行つき）でも下にはみ出さない高さ */
 #screen-draw.focus.mc.tame .legend { display: none; }
 .legend h3 { font-size: calc(var(--u)*1.5); font-weight: 900; margin-bottom: calc(var(--u)*.6); }
 .legend li { list-style: none; display: flex; align-items: center; gap: calc(var(--u)*1); font-size: calc(var(--u)*1.9); font-weight: 900; line-height: 1.9; }
