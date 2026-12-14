@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>行事予定ビンゴ</title>
+<link rel="stylesheet" href="css/fonts.css?v=1">
+<link rel="stylesheet" href="css/style.css?v=22">
+</head>
+<body>
+
+<!-- ============ トップ ============ -->
+<section class="screen" id="screen-top">
+  <header class="head"><span><span data-cfg="school"></span>　職員室だより</span><span>忘年会 特別号</span><span data-cfg="date"></span></header>
+  <div class="ball-dots"></div><div class="ball"></div>
+  <h1 class="top-title">行事予定<b>ビンゴ</b></h1>
+  <div class="top-side">
+    <strong>4月から12月を、<br>玉でふりかえる。</strong>
+    何回もあった行事ほど、出やすい。一度出た行事は、もう出ません。<br>
+    <button class="btn btn-lg" data-go="rules">ルールを見る</button>
+  </div>
+  <!-- まだ何も書いていない年間行事予定表（カードを書く前なので、行事の名前は見せない） -->
+  <div class="top-months">
+    <div><b>4月</b></div><div><b>5月</b></div><div><b>6月</b></div><div><b>7月</b></div><div><b>8月</b></div>
+    <div><b>9月</b></div><div><b>10月</b></div><div><b>11月</b></div><div><b>12月</b><span class="maru">忘年会</span></div>
+  </div>
+</section>
+
+<!-- ============ ルール ============ -->
+<section class="screen" id="screen-rules">
+  <header class="head"><span>ルール</span><span data-cfg="title"></span><span id="rule-no"></span></header>
+  <div class="rules-wrap">
+    <div class="rule-slides"></div>
+    <div class="rule-nav">
+      <button class="btn btn-line" id="rule-prev">もどる</button>
+      <button class="btn" id="rule-next">つぎへ</button>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 待ち時間（行事が流れる） ============ -->
+<section class="screen" id="screen-wait">
+  <header class="head"><span>待ち時間</span><span data-cfg="title"></span><span data-cfg="school"></span></header>
+  <p class="wait-sub">今年度の行事、いくつ思い出せる？</p>
+  <div class="wait-lanes"></div>
+  <div class="wait-curtain">
+    <div class="ball-dots"></div><div class="ball"></div>
+    <p class="curtain-big">まもなく<br>行事が流れます</p>
+    <p class="curtain-small" data-cfg="school"></p>
+  </div>
+  <div class="wait-ctrl op-ctrl">
+    <button class="btn" id="wait-play">流す</button>
+    <button class="btn" id="wait-slow">おそく</button>
+    <span class="wait-speed" id="wait-speed">はやさ 3</span>
+    <button class="btn" id="wait-fast">はやく</button>
+    <button class="btn" id="wait-hide">かくす</button>
+  </div>
+</section>
+
+<!-- ============ 抽選 ============ -->
+<section class="screen" id="screen-draw">
+  <header class="head"><span>抽選</span><span id="draw-no"></span><span id="draw-left"></span></header>
+  <div class="rays"></div><div class="shuchu" id="draw-shuchu"></div>
+  <canvas class="machine" id="machine"></canvas>
+  <div class="ball" id="draw-ball"></div><div class="badge" id="draw-badge"></div>
+  <div class="draw-stage" id="draw-stage">
+    <div class="draw-name" id="draw-name"></div>
+    <div class="draw-months" id="draw-months"></div>
+  </div>
+  <div class="loader" id="draw-loader"></div>
+  <div class="load-count" id="load-count"><small>行事の玉</small><p><b>0</b><i>こ</i></p></div>
+  <div class="legend"><h3>玉の色</h3><ul>
+    <li><i style="background:#ff3324"></i>年1回の行事</li>
+    <li><i style="background:#2bb8ff"></i>年2〜3回の行事</li>
+    <li><i style="background:#fff"></i>年4回以上の行事</li>
+  </ul></div>
+  <div class="draw-btns">
+    <button class="btn btn-xl" id="draw-go">まわす</button>
+    <span class="op-ctrl">
+      <button class="btn btn-line btn-sm" id="draw-undo">ひとつ戻す</button>
+      <button class="btn btn-line btn-sm" id="draw-reset">最初から</button>
+    </span>
+  </div>
+  <div class="nenkan" id="history"></div>
+  <div class="flash" id="draw-flash"></div>
+  <canvas id="confetti"></canvas>
+</section>
+
+<!-- ============ 操作メニュー（マウスを動かすと出る） ============ -->
+<nav class="menu" id="menu">
+  <button data-go="top">トップ</button>
+  <button data-go="rules">ルール</button>
+  <button data-go="wait">待ち時間</button>
+  <button data-go="draw">抽選</button>
+  <span class="menu-sep"></span>
+  <button id="sound-btn">音 ON</button>
+  <button id="full-btn">全画面</button>
+  <button onclick="window.open('print.html')">印刷用カード</button>
+</nav>
+
+<script src="js/events.js?v=4"></script>
+<script src="js/app.js?v=17"></script>
+</body>
+</html>

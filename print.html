@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<title>行事予定ビンゴ｜印刷用カード</title>
+<link rel="stylesheet" href="css/fonts.css?v=1">
+<style>
+  /* 本編と同じ 黄・赤・青・白。紙に刷るところは白地に青い線（インクを使いすぎない）
+     カードは 2×3 の紙4枚を風車の形にならべた 5×5（まん中はフリー） */
+  @page { size: A4 portrait; margin: 10mm; }
+  :root {
+    --paper: #ffd21f; --paper-l: #ffe04f; --kon: #1c2fbf; --shu: #ff3324;
+    --dela: "Dela Gothic One", "BIZ UDPGothic", "Yu Gothic", sans-serif;
+    --gothic: "Zen Kaku Gothic New", "BIZ UDPGothic", "Yu Gothic UI", Meiryo, sans-serif;
+    --pen: "Klee One", "UD デジタル 教科書体 NK-B", "BIZ UDPGothic", sans-serif;
+    --cell: 36mm;    /* 台紙の1マス */
+    --pcell: 34mm;   /* 紙の1マス（台紙より少し小さくして貼りやすく） */
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: var(--gothic); font-weight: 700; color: var(--kon); min-height: 100vh;
+    background: repeating-conic-gradient(from 0deg at 50% 0, var(--paper) 0 7.5deg, var(--paper-l) 7.5deg 15deg) fixed, var(--paper);
+    -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .bar { position: sticky; top: 0; background: #fff; border-bottom: 4px solid var(--kon); padding: 12px 20px; display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center; z-index: 2; }
+  .bar button { font: inherit; font-weight: 900; letter-spacing: .06em; padding: 8px 20px; border: 3px solid var(--kon); border-radius: 999px; cursor: pointer; background: var(--kon); color: #fff; }
+  .bar button.off { background: #fff; color: var(--kon); }
+  .bar button.off:hover { background: #eef1ff; }
+  .bar #b-print { background: var(--shu); border-color: #fff; box-shadow: 4px 5px 0 var(--kon); margin: 0 6px 5px; }
+  .bar #b-print:hover { background: #e9281a; }
+  .bar #b-print:active { transform: translate(3px, 4px); box-shadow: 1px 1px 0 var(--kon); }
+  .bar p { font-size: 14px; }
+  .page { width: 190mm; height: 277mm; margin: 10mm auto; background: #fff; display: flex; flex-direction: column; align-items: center; justify-content: center; page-break-after: always; break-after: page; overflow: hidden;
+    box-shadow: 0 0 0 4px var(--kon), 12px 14px 0 4px var(--kon); }
+  body.mode-piece .board-page, body.mode-board .piece-page { display: none; }
+  body.mode-board #b-shuffle { display: none; }
+
+  /* 2×3 の紙（1人1枚）。A4 1枚が1チームの4人分：たて長2枚と横長2枚。
+     年1回の行事が1つだけ、はじめから書いてある（字の向きで、紙の向きがわかる） */
+  .piece-page { gap: 4mm; }
+  .piece-row { display: flex; gap: 4mm; }
+  .piece { border: 1px dashed #8a93d6; display: flex; align-items: center; justify-content: center; position: relative; }
+  .piece.yoko { width: calc(var(--pcell)*3 + 4mm); height: calc(var(--pcell)*2 + 3mm); }
+  .piece.tate { width: calc(var(--pcell)*2 + 3mm); height: calc(var(--pcell)*3 + 4mm); }
+  .piece::before { content: "きりとり"; position: absolute; top: -3.2mm; left: 3mm; padding: 0 1mm; font-size: 10px; letter-spacing: .1em; color: #8a93d6; background: #fff; }
+  .g23 { display: grid; grid-auto-rows: var(--pcell); border: 2px solid var(--kon); }
+  .yoko .g23 { grid-template-columns: repeat(3, var(--pcell)); }
+  .tate .g23 { grid-template-columns: repeat(2, var(--pcell)); }
+  .g23 div { border: 1px solid var(--kon); display: flex; align-items: center; justify-content: center; text-align: center; padding: 2mm;
+    font-family: var(--pen); font-weight: 600; font-size: 13pt; line-height: 1.35; white-space: nowrap; }
+
+  /* 5×5 の台紙（1チーム1枚） */
+  .board-head { width: calc(var(--cell)*5); display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 6mm; }
+  .board-head h1 { display: flex; align-items: center; gap: 3mm; font-weight: 900; font-size: 22pt; letter-spacing: .04em; line-height: 1; }
+  .board-head h1::before { content: ""; width: 11mm; height: 11mm; border-radius: 50%; background: var(--shu); box-shadow: 1.2mm 1.5mm 0 var(--kon); margin-right: 1mm; }
+  .board-head h1 b { font-family: var(--dela); font-weight: 400; font-size: 32pt; color: #fff; -webkit-text-stroke: .13em var(--kon); paint-order: stroke fill; stroke-linejoin: round; letter-spacing: .03em; filter: drop-shadow(.05em .07em 0 var(--kon)); }
+  .board-head .team { display: flex; align-items: flex-end; width: 76mm; border-bottom: 2.5px solid var(--kon); padding-bottom: 1.5mm; }
+  .board-head .team span { font-size: 11pt; font-weight: 900; letter-spacing: .08em; color: #fff; background: var(--kon); border-radius: 999px; padding: 1mm 4mm; }
+  .grid55 { display: grid; grid-template-columns: repeat(5, var(--cell)); grid-template-rows: repeat(5, var(--cell)); outline: 3px solid var(--kon); }
+  .slot { border: 1.5px solid var(--kon); display: grid; grid-auto-rows: 1fr; position: relative; }
+  .slot.yoko { grid-template-columns: repeat(3, 1fr); }
+  .slot.tate { grid-template-columns: repeat(2, 1fr); }
+  .slot i { border: .5px dotted #aab1e6; }
+  .slot::after { content: attr(data-label); position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); white-space: nowrap; background: #fff; padding: 1mm 3mm; font-size: 10pt; letter-spacing: .1em; color: #8a93d6; }
+  .slot.a { grid-area: 1 / 1 / 3 / 4; } .slot.b { grid-area: 1 / 4 / 4 / 6; }
+  .slot.c { grid-area: 4 / 3 / 6 / 6; } .slot.d { grid-area: 3 / 1 / 6 / 3; }
+  .free { grid-area: 3 / 3 / 4 / 4; border: 1.5px solid var(--kon); display: flex; align-items: center; justify-content: center; position: relative;
+    font-weight: 900; font-size: 15pt; letter-spacing: .06em; }
+  .free::after { content: ""; position: absolute; inset: 14% 7%; border: 1.3mm solid var(--shu); border-radius: 50%; transform: rotate(-8deg); }   /* 赤ペンの丸 */
+  .board-foot { width: calc(var(--cell)*5); margin-top: 6mm; font-size: 12pt; line-height: 1.8; }
+  .board-foot b { font-family: var(--dela); font-weight: 400; font-size: 15pt; color: var(--shu); letter-spacing: .04em; }
+
+  @media print {
+    body { background: #fff; min-height: 0; }
+    .bar { display: none; }
+    .page { margin: 0; box-shadow: none; }
+  }
+</style>
+</head>
+<body class="mode-piece">
+<div class="bar">
+  <button id="b-piece">2×3 の紙（1人1枚）</button>
+  <button id="b-board" class="off">5×5 の台紙（1チーム1枚）</button>
+  <button id="b-print">印刷する</button>
+  <button id="b-shuffle" class="off">行事を入れかえる</button>
+  <p id="note"></p>
+</div>
+<div id="pages"></div>
+<script src="js/events.js?v=4"></script>
+<script>
+  const CFG = window.BINGO_CONFIG;
+  const people = CFG.teams * 4;
+  // タイトルの「ビンゴ」だけ本編と同じ太い字にする
+  const title = CFG.title.replace(/ビンゴ$/, '<b>ビンゴ</b>');
+
+  // 紙に1つだけ書いておく行事：出にくい行事（年の回数が少ない順）から人数ぶん、かぶりなしでえらぶ。
+  // えらび方は「たね」で決まり、ブラウザに保存（開き直しても同じ紙が出る。「行事を入れかえる」で変わる）
+  const SEED_KEY = 'gyouji-bingo-print-seed';
+  function rng(seed) { return () => { seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed);
+    t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+  function pickRare(rand) {
+    const list = window.BINGO_EVENTS.map(e => ({ name: e.name, count: e.count || e.months.length, r: rand() }));
+    list.sort((a, b) => a.count - b.count || a.r - b.r);
+    return list.slice(0, people);
+  }
+
+  // マスに入れる行事の名前：6文字までは1行。長い名前は言葉の切れ目で2行にして、それでも長ければ字を小さくする
+  const seg = new Intl.Segmenter('ja', { granularity: 'word' });
+  function label(name) {
+    if (name.length <= 6) return name;
+    let cut = Math.ceil(name.length / 2), best = Infinity;
+    for (const s of seg.segment(name)) {
+      const d = Math.abs(s.index - name.length / 2);
+      if (s.index > 0 && d < best) { best = d; cut = s.index; }
+    }
+    const longer = Math.max(cut, name.length - cut);
+    const size = longer > 6 ? ` style="font-size:${(13 * 6 / longer).toFixed(1)}pt"` : '';
+    return `<span${size}>${name.slice(0, cut)}<br>${name.slice(cut)}</span>`;
+  }
+
+  function build() {
+    let seed = Number(localStorage.getItem(SEED_KEY));
+    if (!seed) { seed = Math.floor(Math.random() * 1e9) + 1; localStorage.setItem(SEED_KEY, seed); }
+    const rand = rng(seed), rare = pickRare(rand);
+    let html = '', k = 0;
+    const piece = dir => {
+      const at = Math.floor(rand() * 6), e = rare[k++];
+      return `<div class="piece ${dir}"><div class="g23">${Array.from({ length: 6 }, (_, i) => `<div>${i === at ? label(e.name) : ''}</div>`).join('')}</div></div>`;
+    };
+    // 2×3 の紙：A4 1枚に1チームの4人分（たて長2枚・横長2枚）
+    for (let t = 0; t < CFG.teams; t++) {
+      html += `<section class="page piece-page"><div class="piece-row">${piece('tate')}${piece('tate')}</div>${piece('yoko')}${piece('yoko')}</section>`;
+    }
+    // 5×5 の台紙：1チーム1枚。紙を貼る場所は風車の形、まん中はフリー
+    const slot = (pos, dir, label) => `<div class="slot ${pos} ${dir}" data-label="${label}">${'<i></i>'.repeat(6)}</div>`;
+    for (let t = 0; t < CFG.teams; t++) {
+      html += `<section class="page board-page">
+        <div class="board-head"><h1>${title}</h1><div class="team"><span>チーム名</span></div></div>
+        <div class="grid55">${slot('a', 'yoko', '横長の紙')}${slot('b', 'tate', 'たて長の紙')}<div class="free">フリー</div>${slot('d', 'tate', 'たて長の紙')}${slot('c', 'yoko', '横長の紙')}</div>
+        <div class="board-foot">4人の紙を、字の向きをそろえて風車の形に貼ろう。まん中はフリー（はじめから〇）。<br>画面に出た行事に〇。たて・よこ・ななめ 1列そろったら <b>「ビンゴ！」</b></div>
+      </section>`;
+    }
+    document.getElementById('pages').innerHTML = html;
+  }
+
+  const note = document.getElementById('note');
+  function mode(m) {
+    document.body.className = "mode-" + m;
+    document.getElementById('b-piece').classList.toggle('off', m !== 'piece');
+    document.getElementById('b-board').classList.toggle('off', m !== 'board');
+    note.textContent = m === 'piece'
+      ? `${people}人分（A4 ${CFG.teams}枚）。1枚が1チームの4人分。点線で切ってくばる。年1回の行事が1つずつ書いてある`
+      : `${CFG.teams}チーム分（A4 ${CFG.teams}枚）`;
+  }
+  document.getElementById('b-piece').onclick = () => mode('piece');
+  document.getElementById('b-board').onclick = () => mode('board');
+  document.getElementById('b-print').onclick = () => print();
+  document.getElementById('b-shuffle').onclick = () => { localStorage.removeItem(SEED_KEY); build(); };
+  build();
+  mode(location.hash === '#board' ? 'board' : 'piece');   // print.html#board で台紙から開ける
+</script>
+</body>
+</html>

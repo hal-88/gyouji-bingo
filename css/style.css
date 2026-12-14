@@ -1,0 +1,294 @@
+/* 行事予定ビンゴ：プロジェクター（16:9）で映す前提
+   デザインは「明るいバラエティ番組」。黄色の地に放射線、赤い玉、青い文字、白いフチ。
+   色は 黄・赤・青・白 の4つ。グラデーションやぼかしは使わない（ぜんぶベタぬり）。
+   前の「印刷室」デザインは mihon/style-insatsushitsu.css に控えがある。 */
+:root {
+  --u: min(1vw, 1.7778vh);           /* 画面の大きさに合わせた単位（16:9 の幅の1%） */
+  --paper: #ffd21f;                  /* 地の黄色 */
+  --paper-l: #ffe04f;                /* 放射線の明るいほう */
+  --paper2: #fff;                    /* 白 */
+  --kon: #1c2fbf;                    /* 青（文字・フチ・かげ） */
+  --shu: #ff3324;                    /* 赤（玉・大事なボタン・赤ペンの丸） */
+  --sora: #2bb8ff;                   /* 水色（紙ふぶきと表の色分けだけ） */
+  --dela: "Dela Gothic One", "BIZ UDPGothic", "Yu Gothic", sans-serif;
+  --gothic: "Zen Kaku Gothic New", "BIZ UDPGothic", "Yu Gothic UI", "Hiragino Kaku Gothic ProN", Meiryo, sans-serif;
+  --pen: "Klee One", "UD デジタル 教科書体 NK-B", "BIZ UDPGothic", sans-serif;
+  --rays: repeating-conic-gradient(from 0deg at 50% 50%, var(--paper) 0 7.5deg, var(--paper-l) 7.5deg 15deg);
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; overflow: hidden; }
+body {
+  font-family: var(--gothic); font-weight: 700;
+  color: var(--kon);
+  background: var(--rays), var(--paper);
+  user-select: none;
+}
+body.hide-cursor { cursor: none; }
+
+/* 画面はいつも16:9。窓の形がちがっても、まん中に同じ形で出る */
+.screen { position: absolute; inset: 0; margin: auto; display: none;
+  width: calc(var(--u)*100); height: calc(var(--u)*56.25); }
+.screen.active { display: block; }
+
+/* 上の帯（番組のコーナー名のような青い帯） */
+.head { position: absolute; left: calc(var(--u)*4); right: calc(var(--u)*4); top: calc(var(--u)*2.4);
+  display: flex; justify-content: space-between; background: var(--kon); color: #fff; border-radius: 999px;
+  padding: calc(var(--u)*.7) calc(var(--u)*2); font-size: calc(var(--u)*1.5); font-weight: 700; }
+
+/* テロップの文字：白いフチの青文字（ao）と、青いフチの白文字（shiro） */
+.top-title, .rule-text h2, .wait-sub {
+  color: var(--kon); -webkit-text-stroke: .1em #fff; paint-order: stroke fill; stroke-linejoin: round; letter-spacing: .02em; }
+.top-title b, .draw-name, .big-word, .curtain-big {
+  color: #fff; -webkit-text-stroke: .13em var(--kon); paint-order: stroke fill; stroke-linejoin: round; letter-spacing: .03em;
+  filter: drop-shadow(.05em .07em 0 var(--kon)); }
+/* 漢字が入るテロップ（行事の名前など）は、字の中があいている太ゴシックで「青い字に白フチ＋青いかげ」。
+   Dela Gothic One は太すぎて漢字がつぶれるので、カタカナ・数字・月の見出しだけに使う */
+.draw-name, .curtain-big { color: var(--kon); -webkit-text-stroke: .14em #fff; letter-spacing: .04em;
+  filter: drop-shadow(.04em .055em 0 var(--kon)); }
+
+/* 赤い玉：白いフチと、青いベタのかげ。大きさと場所は --d --x --y で決める */
+.ball { position: absolute; border-radius: 50%; background: var(--shu);
+  width: calc(var(--u)*var(--d)); height: calc(var(--u)*var(--d));
+  left: calc(var(--u)*var(--x)); top: calc(var(--u)*var(--y));
+  box-shadow: 0 0 0 calc(var(--u)*.9) #fff, calc(var(--u)*1.3) calc(var(--u)*1.7) 0 calc(var(--u)*.9) var(--kon); }
+.ball-dots { display: none; }
+@keyframes don { 0% { transform: scale(.5); } 60% { transform: scale(1.1); } 100% { transform: scale(1); } }   /* ドン！と出る */
+@keyframes buru { 0%, 100% { transform: translate(calc(var(--u)*-.3), calc(var(--u)*.2)) rotate(-1.2deg); }
+  50% { transform: translate(calc(var(--u)*.3), calc(var(--u)*-.2)) rotate(1.2deg); } }                       /* ブルブルふるえる */
+
+/* 赤ペンの丸 */
+.maru { display: inline-block; border-radius: 50%; padding: 0 .4em; margin: 0 -.2em; transform: rotate(-4deg);
+  box-shadow: 0 0 0 calc(var(--u)*.26) var(--shu); }
+
+/* ---------- ボタン ---------- */
+.btn {
+  font-family: var(--gothic); font-weight: 900; cursor: pointer; white-space: nowrap; letter-spacing: .08em;
+  background: var(--shu); color: #fff; border: calc(var(--u)*.3) solid #fff; border-radius: 999px;
+  box-shadow: calc(var(--u)*.4) calc(var(--u)*.5) 0 var(--kon);
+  font-size: calc(var(--u)*1.7); padding: calc(var(--u)*.8) calc(var(--u)*2.4);
+}
+.btn:hover { background: #e9281a; }
+.btn:active { transform: translate(calc(var(--u)*.3), calc(var(--u)*.4)); box-shadow: calc(var(--u)*.1) calc(var(--u)*.1) 0 var(--kon); }
+.btn:disabled { opacity: .45; cursor: default; }
+.btn:focus-visible { outline: calc(var(--u)*.3) solid var(--kon); outline-offset: calc(var(--u)*.3); }
+.btn-line { background: #fff; color: var(--kon); border-color: var(--kon); box-shadow: none; }
+.btn-line:hover { background: #eef1ff; }
+.btn-lg { font-size: calc(var(--u)*1.9); padding: calc(var(--u)*.9) calc(var(--u)*2.4); }
+.btn-xl { font-size: calc(var(--u)*2.5); padding: calc(var(--u)*.9) calc(var(--u)*4); }
+.btn-sm { font-size: calc(var(--u)*1.2); padding: calc(var(--u)*.5) calc(var(--u)*1.4); }
+
+/* ---------- トップ ---------- */
+#screen-top { --d: 34; --x: 40; --y: 8; }
+#screen-top.active .ball { animation: don .6s cubic-bezier(.2,.8,.2,1) both; }
+.top-title { position: absolute; left: calc(var(--u)*4); top: calc(var(--u)*8.4);
+  font-family: var(--gothic); font-weight: 900; font-size: calc(var(--u)*9); line-height: 1.1; }   /* 「行事予定」は漢字なので太ゴシック */
+.top-title b { display: block; font-family: var(--dela); font-weight: 400; font-size: calc(var(--u)*17); line-height: 1.08; }   /* 「ビンゴ」だけ Dela */
+.top-side { position: absolute; left: calc(var(--u)*79); right: calc(var(--u)*4); top: calc(var(--u)*10);
+  font-size: calc(var(--u)*1.65); line-height: 1.8; }
+.top-side strong { display: block; font-weight: 900; font-size: calc(var(--u)*2); line-height: 1.5; margin-bottom: calc(var(--u)*1.2); }
+.top-side .btn { margin-top: calc(var(--u)*2); padding-left: calc(var(--u)*1.7); padding-right: calc(var(--u)*1.7); }
+/* 下の帯は、まだ何も書いていない年間行事予定表（行事の名前はここでは見せない） */
+.top-months { position: absolute; left: calc(var(--u)*4); right: calc(var(--u)*4); bottom: calc(var(--u)*3); height: calc(var(--u)*8.2);
+  display: grid; grid-template-columns: repeat(9, 1fr); overflow: hidden;
+  background: #fff; border: calc(var(--u)*.4) solid var(--kon); border-radius: calc(var(--u)*1.6); }
+.top-months div { border-left: calc(var(--u)*.2) solid var(--kon); padding: calc(var(--u)*.5) calc(var(--u)*1);
+  font-family: var(--pen); font-size: calc(var(--u)*1.6); line-height: 1.6; }
+.top-months div:first-child { border-left: none; }
+.top-months b { display: block; font-family: var(--dela); font-weight: 400; font-size: calc(var(--u)*2.1); margin-bottom: calc(var(--u)*.2); }
+
+/* ---------- ルール ---------- */
+.rules-wrap { position: absolute; left: calc(var(--u)*4); right: calc(var(--u)*4); top: calc(var(--u)*8.6); bottom: calc(var(--u)*3);
+  display: flex; flex-direction: column; }
+.rule-slides { flex: 1; position: relative; }
+.rule-slide { position: absolute; inset: 0; display: flex; align-items: center; gap: calc(var(--u)*4); visibility: hidden; }
+.rule-slide.show { visibility: visible; }
+.rule-slide.show .rule-pic > * { animation: don .45s cubic-bezier(.2,.8,.2,1) both; }
+.rule-text { flex: 1.15; }
+.rule-step { display: inline-block; font-family: var(--dela); background: var(--shu); color: #fff; border-radius: 999px;
+  padding: calc(var(--u)*.3) calc(var(--u)*1.8); font-size: calc(var(--u)*1.8); }
+.rule-text h2 { font-family: var(--gothic); font-weight: 900; font-size: calc(var(--u)*5.2); line-height: 1.3; margin: calc(var(--u)*1.4) 0; }
+.rule-text p { font-size: calc(var(--u)*2.2); line-height: 1.75; }
+.rule-text strong { font-weight: 900; background: linear-gradient(transparent 56%, #fff 56%); }   /* 白いマーカー */
+.rule-pic { flex: 1; display: flex; align-items: center; justify-content: center; }
+.rule-nav { display: flex; justify-content: space-between; }
+
+/* ルールの絵 */
+.pic-team { display: grid; grid-template-columns: repeat(2, calc(var(--u)*11.4)); grid-auto-rows: calc(var(--u)*11.4); }
+.pic-team i { width: calc(var(--u)*13.4); height: calc(var(--u)*13.4); border-radius: 50%; background: var(--kon);
+  box-shadow: 0 0 0 calc(var(--u)*.6) #fff; }
+.pic-team i:nth-child(2), .pic-team i:nth-child(3) { background: var(--shu); }
+.sheet { position: relative; }
+.sheet::before { content: ""; position: absolute; inset: 0; background: var(--kon);
+  transform: translate(calc(var(--u)*1.2), calc(var(--u)*1.2)); }
+.sheet.tilt { rotate: -3deg; }
+.paper { position: relative; display: grid; background: #fff; border: calc(var(--u)*.3) solid var(--kon); }
+.paper div { border: calc(var(--u)*.1) solid var(--kon); display: flex; align-items: center; justify-content: center;
+  font-family: var(--pen); font-size: calc(var(--u)*3.4); }
+/* カードは 2×3 の紙を4枚、風車の形にならべた 5×5（まん中はフリー）。横長の紙＝赤、たて長の紙＝水色 */
+.pic-two { display: flex; align-items: center; gap: calc(var(--u)*3.4); }
+.pic-two > div { display: flex; flex-direction: column; align-items: center; gap: calc(var(--u)*2.2); }
+.pic-two b { font-weight: 900; font-size: calc(var(--u)*1.9); letter-spacing: .08em; color: #fff; background: var(--kon); border-radius: 999px; padding: calc(var(--u)*.2) calc(var(--u)*1.6); }
+.paper-yoko { grid-template-columns: repeat(3, calc(var(--u)*6.4)); grid-auto-rows: calc(var(--u)*6.4); }
+.paper-tate { grid-template-columns: repeat(2, calc(var(--u)*6.4)); grid-auto-rows: calc(var(--u)*6.4); }
+.paper-55 { grid-template-columns: repeat(5, calc(var(--u)*6.4)); grid-auto-rows: calc(var(--u)*6.4); }
+.paper-yoko div, .paper-55 .q1, .paper-55 .q4 { background: rgba(255,51,36,.22); }
+.paper-tate div, .paper-55 .q2, .paper-55 .q3 { background: rgba(43,184,255,.3); }
+.paper .pre { font-family: var(--gothic); font-weight: 900; font-size: calc(var(--u)*1.5); line-height: 1.3; text-align: center; background: #fff; }
+.paper-55 .free { font-family: var(--gothic); font-weight: 900; font-size: calc(var(--u)*1.5); letter-spacing: .04em; }
+.paper-55 .hit { position: relative; }
+.paper-55 .hit::after { content: ""; position: absolute; inset: 12% 6%; border: calc(var(--u)*.4) solid var(--shu); border-radius: 50%; transform: rotate(-8deg); }
+.pic-bingo { position: relative; width: calc(var(--u)*26); height: calc(var(--u)*26); display: grid; place-content: center; }
+.pic-bingo::before { content: ""; position: absolute; inset: 0; border-radius: 50%; background: var(--shu);
+  box-shadow: 0 0 0 calc(var(--u)*.9) #fff, calc(var(--u)*1.3) calc(var(--u)*1.7) 0 calc(var(--u)*.9) var(--kon); }
+.big-word { position: relative; font-family: var(--dela); font-size: calc(var(--u)*9); white-space: nowrap; rotate: -6deg; }
+
+/* ---------- 待ち時間 ---------- */
+.wait-sub { position: absolute; left: calc(var(--u)*4); top: calc(var(--u)*7.2); font-family: var(--gothic); font-weight: 900; font-size: calc(var(--u)*3.4); }
+.wait-lanes { position: absolute; left: calc(var(--u)*4); right: calc(var(--u)*4); top: calc(var(--u)*13.4); bottom: 0;
+  display: flex; gap: calc(var(--u)*2); overflow: hidden;
+  -webkit-mask-image: linear-gradient(transparent 0, #000 8%, #000 86%, transparent);
+          mask-image: linear-gradient(transparent 0, #000 8%, #000 86%, transparent); }
+.lane { flex: 1; overflow: hidden; min-width: 0; }
+.lane-inner { will-change: transform; }
+.lane-item { padding: calc(var(--u)*.6) 0; }
+.lane-item b { display: block; background: #fff; border: calc(var(--u)*.28) solid var(--kon); border-radius: 999px;
+  padding: calc(var(--u)*.7) calc(var(--u)*1.6); font-size: calc(var(--u)*2.7); font-weight: 900; text-align: center;
+  line-height: calc(var(--u)*3.9); white-space: nowrap; overflow: hidden; }   /* 長い名前は app.js の fitNames が字を小さくして1行に入れる（「…」で切らない） */
+.wait-curtain { position: absolute; inset: 0; z-index: 4; background: var(--rays), var(--paper); transition: opacity .6s; --d: 30; --x: 35; --y: 7.6; }
+.wait-curtain.off { opacity: 0; pointer-events: none; }
+.curtain-big { position: absolute; left: 0; right: 0; top: calc(var(--u)*14); text-align: center;
+  font-family: var(--gothic); font-weight: 900; font-size: calc(var(--u)*6.6); line-height: 1.35; }
+/* 学校名は、下の操作ボタン（下から 1.5〜5.5）と重ならない高さに置く */
+.curtain-small { position: absolute; left: 0; right: 0; bottom: calc(var(--u)*8.6); text-align: center;
+  font-size: calc(var(--u)*2); font-weight: 900; letter-spacing: .3em; }
+.wait-ctrl { position: absolute; z-index: 5; bottom: calc(var(--u)*1.5); left: 50%; transform: translateX(-50%);
+  display: flex; gap: calc(var(--u)*.8); align-items: center; background: var(--kon); color: #fff; border-radius: 999px;
+  padding: calc(var(--u)*.6) calc(var(--u)*1.2); }
+.wait-ctrl .btn { background: transparent; color: #fff; border: none; box-shadow: inset 0 0 0 calc(var(--u)*.14) #fff;
+  font-size: calc(var(--u)*1.2); padding: calc(var(--u)*.5) calc(var(--u)*1.4); }
+.wait-ctrl #wait-play { background: #fff; color: var(--kon); }
+.wait-speed { font-size: calc(var(--u)*1.2); min-width: 5em; text-align: center; }
+
+/* 操作ボタンはマウスを止めると消える（映っているときにじゃまにならないように） */
+.op-ctrl { transition: opacity .4s; }
+body.idle .op-ctrl { opacity: 0; pointer-events: none; }
+
+/* ---------- 抽選 ---------- */
+#screen-draw { --d: 34; --x: 8; --y: 9; }
+/* 抽選中（.focus）は予定表をかくして、玉をまん中に。名前が出てから左にもどって予定表が出る */
+#screen-draw.focus { --x: 33; }
+#screen-draw .ball, .rays, .shuchu, .badge, .draw-stage { transition: left .55s cubic-bezier(.3,.7,.2,1); }
+
+/* ビンゴマシン（絵は js がかく）。かごのまん中が赤い玉のまん中と同じ場所になる。
+   見せるのは .mc がついている間だけ（まだ何も出ていないとき・玉を入れるとき・回しているとき） */
+.machine { position: absolute; left: calc(var(--u)*(var(--x) - 5)); top: calc(var(--u)*9); width: calc(var(--u)*44); height: calc(var(--u)*40);
+  opacity: 0; pointer-events: none; transition: left .55s cubic-bezier(.3,.7,.2,1), opacity .2s; }
+#screen-draw.mc .machine { opacity: 1; }
+.ball.idle, .ball.run { display: none; }
+
+/* 玉を入れる演出：左に行事の名前を書いた玉が出て、かごへ飛んでいく。右に入った数 */
+.loader { position: absolute; inset: 0; pointer-events: none; }
+.lb { position: absolute; left: calc(var(--u)*14); top: calc(var(--u)*17); width: calc(var(--u)*18); height: calc(var(--u)*18);
+  border-radius: 50%; display: grid; place-content: center; text-align: center; white-space: nowrap;
+  font-family: var(--gothic); font-weight: 900; letter-spacing: .02em;
+  box-shadow: 0 0 0 calc(var(--u)*.5) #fff, 0 0 0 calc(var(--u)*.9) var(--kon); }
+.load-count { position: absolute; left: calc(var(--u)*68.5); top: calc(var(--u)*8.5); width: calc(var(--u)*28); text-align: center; display: none; }
+#screen-draw.loading .load-count { display: block; }
+.load-count small { display: inline-block; background: var(--kon); color: #fff; border-radius: 999px; font-size: calc(var(--u)*2.2); font-weight: 900;
+  padding: calc(var(--u)*.3) calc(var(--u)*2); }
+.load-count p { display: flex; justify-content: center; align-items: baseline; gap: calc(var(--u)*.6); }
+.load-count b { font-family: var(--dela); font-weight: 400; font-size: calc(var(--u)*13); line-height: 1.25; color: #fff;
+  -webkit-text-stroke: .13em var(--kon); paint-order: stroke fill; filter: drop-shadow(.05em .07em 0 var(--kon)); }
+.load-count i { font-style: normal; font-weight: 900; font-size: calc(var(--u)*4.4); color: var(--kon); -webkit-text-stroke: .16em #fff; paint-order: stroke fill; }
+.loader.done ~ .load-count p { animation: don .5s cubic-bezier(.2,.8,.2,1); }
+#screen-draw.loading .op-ctrl { visibility: hidden; }
+
+/* 玉の色の見方（マシンがまん中にいる間だけ右に出す） */
+.legend { position: absolute; left: calc(var(--u)*71); top: calc(var(--u)*19); width: calc(var(--u)*23); display: none;
+  background: #fff; border: calc(var(--u)*.4) solid var(--kon); border-radius: calc(var(--u)*1.6);
+  box-shadow: calc(var(--u)*.8) calc(var(--u)*1) 0 var(--kon); padding: calc(var(--u)*1.2) calc(var(--u)*1.6) calc(var(--u)*1.4); }
+#screen-draw.focus.mc .legend { display: block; }
+#screen-draw.loading .legend { top: calc(var(--u)*35); }
+#screen-draw.focus.mc.tame .legend { display: none; }
+.legend h3 { font-size: calc(var(--u)*1.5); font-weight: 900; margin-bottom: calc(var(--u)*.6); }
+.legend li { list-style: none; display: flex; align-items: center; gap: calc(var(--u)*1); font-size: calc(var(--u)*1.9); font-weight: 900; line-height: 1.9; }
+.legend i { flex: none; width: calc(var(--u)*2.4); height: calc(var(--u)*2.4); border-radius: 50%; border: calc(var(--u)*.3) solid var(--kon); }
+#screen-draw.focus .nenkan { opacity: 0; }
+
+/* 玉のうしろで回る放射線。抽選中は速く回る */
+.rays { position: absolute; width: calc(var(--u)*260); height: calc(var(--u)*260); border-radius: 50%;
+  left: calc(var(--u)*(var(--x) + var(--d)/2 - 130)); top: calc(var(--u)*(var(--y) + var(--d)/2 - 130));
+  background: var(--rays); animation: mawaru 80s linear infinite; }
+#screen-draw.focus .rays { animation-duration: 6s; }
+@keyframes mawaru { to { transform: rotate(360deg); } }
+
+/* 出たしゅんかんの集中線と、画面のピカッ */
+.shuchu { position: absolute; width: calc(var(--u)*120); height: calc(var(--u)*120); pointer-events: none; opacity: 0;
+  left: calc(var(--u)*(var(--x) + var(--d)/2 - 60)); top: calc(var(--u)*(var(--y) + var(--d)/2 - 60));
+  background: repeating-conic-gradient(from 0deg at 50% 50%, #fff 0 1.4deg, transparent 1.4deg 5deg, #fff 5deg 5.6deg, transparent 5.6deg 12deg);
+  -webkit-mask: radial-gradient(circle, transparent 0 calc(var(--u)*21), #000 calc(var(--u)*21.2), #000 62%, transparent 70%);
+          mask: radial-gradient(circle, transparent 0 calc(var(--u)*21), #000 calc(var(--u)*21.2), #000 62%, transparent 70%); }
+.shuchu.on { animation: shuchu .8s ease-out; }
+@keyframes shuchu { 0% { opacity: 1; transform: scale(.7); } 60% { opacity: 1; } 100% { opacity: 0; transform: scale(1.3); } }
+.flash { position: fixed; inset: 0; z-index: 9; background: #fff; opacity: 0; pointer-events: none; }
+.flash.on { animation: pika .5s ease-out; }
+@keyframes pika { 0% { opacity: .95; } 100% { opacity: 0; } }
+
+/* ため：受け皿に出た小さな玉が、まん中へ飛んできて大きくなる → ふるえながらふくらむ */
+.ball.tame { animation: tobu .32s cubic-bezier(.3,.9,.3,1) both, buru .06s linear .32s infinite, fukuramu .43s ease-in .32s forwards; }
+@keyframes tobu { from { transform: translate(calc(var(--u)*-15.6), calc(var(--u)*16.3)) scale(.075); } }
+@keyframes fukuramu { to { scale: 1.16; } }
+/* ための間、玉が大きくなったらうしろのマシンは消す（足やレールがはみ出して見えないように） */
+#screen-draw.tame .machine { opacity: 0; transition-delay: 0s, .3s; }
+.ball.pop { animation: don .55s cubic-bezier(.2,.8,.2,1); }
+/* 行事の名前は玉からはみ出してよい（青いフチがあるので黄色の上でも読める） */
+.draw-stage { position: absolute; left: calc(var(--u)*(var(--x) - 5)); top: calc(var(--u)*9); width: calc(var(--u)*44); height: calc(var(--u)*34);
+  display: grid; place-content: center; justify-items: center; text-align: center; }
+.draw-name { font-family: var(--gothic); font-weight: 900; font-size: calc(var(--u)*8.6); line-height: 1.2; white-space: nowrap; }
+.draw-name.idle { font-family: var(--gothic); font-weight: 900; font-size: calc(var(--u)*2.6); color: #fff; -webkit-text-stroke: 0; filter: none; }
+/* 「？？？」は行事の名前と同じ青い字（白い玉の上でも見えるように） */
+.draw-name.tame { font-size: calc(var(--u)*11); animation: deru .22s .22s both; }
+.draw-name.pop { animation: deru .55s cubic-bezier(.2,1.5,.4,1); }
+@keyframes deru { from { transform: scale(.2) rotate(-14deg); opacity: 0; } }
+/* 「○月の行事」の札は、名前と玉のいちばん下のまん中に下げる（下げる量は app.js の placeMonths が名前の大きさに合わせて決める。名前の場所は動かさない） */
+.draw-months { font-weight: 900; font-size: calc(var(--u)*1.9); margin-top: calc(var(--u)*.8); min-height: calc(var(--u)*3.4); }
+.draw-months:not(:empty) { background: var(--kon); color: #fff; border-radius: 999px; padding: calc(var(--u)*.3) calc(var(--u)*1.8); }
+/* 「○球目」の丸い札（玉の左上） */
+.badge { position: absolute; z-index: 2; left: calc(var(--u)*(var(--x) - 2.5)); top: calc(var(--u)*7.4);
+  width: calc(var(--u)*11); height: calc(var(--u)*11); border-radius: 50%; display: grid; place-content: center;
+  background: var(--kon); color: #fff; font-family: var(--gothic); font-weight: 900; font-size: calc(var(--u)*2.6);
+  box-shadow: 0 0 0 calc(var(--u)*.6) #fff; transform: rotate(-12deg); }
+.badge:empty, .ball.run ~ .badge, .ball.tame ~ .badge { display: none; }
+.ball.pop ~ .badge { animation: fuda .5s .2s cubic-bezier(.2,.8,.2,1) both; }
+@keyframes fuda { 0% { transform: rotate(-12deg) scale(0); } 70% { transform: rotate(-12deg) scale(1.18); } 100% { transform: rotate(-12deg) scale(1); } }
+.draw-btns { position: absolute; left: calc(var(--u)*8); bottom: calc(var(--u)*3); display: flex; align-items: center; gap: calc(var(--u)*1.6); }
+.draw-btns .op-ctrl { display: flex; gap: calc(var(--u)*.8); }
+
+/* 出た行事がうまっていく年間行事予定表（4月〜12月の9段）。白いパネル */
+.nenkan { position: absolute; left: calc(var(--u)*52); right: calc(var(--u)*4.8); top: calc(var(--u)*8.6); bottom: calc(var(--u)*3.6);
+  display: grid; grid-template-rows: repeat(9, minmax(min-content, 1fr)); transition: opacity .45s; overflow: hidden;   /* 行事が多い月の段は背がのびる */
+  background: #fff; border: calc(var(--u)*.4) solid var(--kon); border-radius: calc(var(--u)*1.6);
+  box-shadow: calc(var(--u)*.8) calc(var(--u)*1) 0 var(--kon); padding: 0 calc(var(--u)*1.4); }
+.nenkan .row { display: flex; align-items: center; gap: calc(var(--u)*1); border-top: calc(var(--u)*.15) solid var(--kon); padding: calc(var(--u)*.1) 0; }
+.nenkan .row:first-child { border-top: none; }
+.nenkan b { flex: none; width: calc(var(--u)*5.2); font-family: var(--dela); font-weight: 400; font-size: calc(var(--u)*2); }
+.nenkan p { display: flex; flex-wrap: wrap; gap: 0 1em; font-family: var(--pen); font-size: calc(var(--u)*1.9); line-height: 1.3; }
+.nenkan .d2 p { font-size: calc(var(--u)*1.4); gap: 0 .8em; }      /* 行事が多い月は字を小さくして2段に */
+.nenkan .d3 p { font-size: calc(var(--u)*1.08); gap: 0 .7em; line-height: 1.25; }
+.nenkan .d4 p { font-size: calc(var(--u)*.95); gap: 0 .6em; line-height: 1.2; }    /* 表がいっぱいのときだけ（app.js の fitTable がえらぶ） */
+#confetti { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 10; }
+
+/* ---------- 操作メニュー ---------- */
+/* 上の青い帯（上から 2.4）と重ならないように、画面のいちばん上の 0.1〜2.3 におさめる */
+.menu { position: fixed; top: calc(var(--u)*.1); right: calc(var(--u)*1); z-index: 50; display: flex; gap: 2px; align-items: center;
+  background: var(--kon); padding: calc(var(--u)*.15); border-radius: 999px; transition: opacity .4s; }
+body.idle .menu { opacity: 0; pointer-events: none; }
+.menu button { font-family: var(--gothic); font-weight: 700; font-size: calc(var(--u)*1); line-height: 1.5; border: none; background: transparent; color: #fff;
+  padding: calc(var(--u)*.25) calc(var(--u)*.9); border-radius: 999px; cursor: pointer; }
+.menu button:hover { background: rgba(255,255,255,.18); }
+.menu button.on { background: #fff; color: var(--kon); }
+.menu-sep { width: 1px; height: calc(var(--u)*1.4); background: rgba(255,255,255,.4); margin: 0 4px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .ball, .draw-name, .rays, .shuchu, .flash, .badge, .rule-pic > * { animation: none !important; }
+}
