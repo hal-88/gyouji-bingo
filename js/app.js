@@ -136,7 +136,7 @@
       },
       {
         step: 'その2', h: '2×3の紙に<br>行事を書こう',
-        p: '1人1枚。<strong>レアな行事</strong>が1つ書いてあります。<br><strong>4月〜12月</strong>の行事を思い出して、<br>あと5つ書こう。<strong>何も見ないで！</strong><br>同じ行事が入らないように相談してね。',
+        p: '1人1枚。<strong>行事</strong>が1つ書いてあります。<br><strong>4月〜12月</strong>の行事を思い出して、<br>あと5つ書こう。<br>同じ行事が入らないように相談してね。',
         pic: `<div class="pic-two"><div><div class="sheet tilt"><div class="paper paper-yoko">${cells6(4)}</div></div><b>横長</b></div><div><div class="sheet"><div class="paper paper-tate">${cells6(1)}</div></div><b>たて長</b></div></div>`,
       },
       {
@@ -554,8 +554,9 @@
       skipLoad = finish;
       (function next() {
         if (run !== loadRun || i >= total) return;
-        const idx = i++, slow = idx < 3, name = order[idx].name;
-        const pop = slow ? 160 : 80, hold = slow ? 520 : 40, fly = slow ? 420 : 300;
+        // はじめの3こはゆっくり、4〜10こ目はだんだん速く、11こ目からはさらに高速（12/14 ゆぐ）
+        const idx = i++, slow = idx < 3, fast = idx >= 10, name = order[idx].name;
+        const pop = slow ? 160 : fast ? 40 : 80, hold = slow ? 520 : fast ? 10 : 40, fly = slow ? 420 : fast ? 220 : 300;
         const el = document.createElement('div');
         el.className = 'lb'; el.textContent = name;
         const c = tierColor(order[idx]);
@@ -575,7 +576,7 @@
           el.remove();
           if (run === loadRun) landed(idx);
         };
-        if (!slow) gap = Math.max(85, gap * .86);
+        if (!slow) gap = fast ? 35 : Math.max(85, gap * .86);
         setTimeout(next, slow ? 950 : gap);
       })();
     }
@@ -609,11 +610,11 @@
           showName(result.name, 'pop'); showMonths(result);
           fx(); Sound.fanfare(); Confetti.burst(big);
           if (big) {
-            // にじ色の玉：うしろの放射線もにじ色で速く回り、紙ふぶきと集中線を4回おかわり、ファンファーレを3回
+            // にじ色の玉：紙ふぶきは巨大なのを1回だけ（12/14 ゆぐ）。うしろの放射線もにじ色で速く回り、集中線を4回おかわり、ファンファーレを3回
             scr.classList.add('niji');
             [1, 2, 3, 4].forEach(k => setTimeout(() => {
               if (!scr.classList.contains('niji')) return;
-              fx(true); Confetti.burst(true); if (k < 3) Sound.fanfare();
+              fx(true); if (k < 3) Sound.fanfare();
             }, k * 450));
           }
           Machine.setBalls(leftColors());
@@ -647,17 +648,17 @@
     const cv = $('#confetti'), cx = cv.getContext('2d');
     const COLORS = ['#ff3324', '#1c2fbf', '#ffffff', '#2bb8ff', '#ff3324', '#ffffff'];   // 赤・青・白・水色
     let parts = [], running = false;
-    // big＝にじ色の玉のとき：7色＋白で、数を多く、画面いっぱいに広く
+    // big＝にじ色の玉のとき：巨大な紙ふぶきを1回（7色＋白・数は4.5倍・1まいが2倍の大きさ・画面いっぱいに高く上がって、長くのこる）
     function burst(big) {
       cv.width = cv.clientWidth * devicePixelRatio; cv.height = cv.clientHeight * devicePixelRatio;
       const W = cv.width, H = cv.height;
-      const cols = big ? [...NIJI_KOI, '#ffffff'] : COLORS, wide = big ? .9 : .5;
-      for (let i = 0; i < (big ? 280 : 200); i++) {
+      const cols = big ? [...NIJI_KOI, '#ffffff'] : COLORS, wide = big ? 1 : .5;
+      for (let i = 0; i < (big ? 900 : 200); i++) {
         parts.push({
-          x: W * (.5 - wide / 2 + Math.random() * wide), y: H * .45,
-          vx: (Math.random() - .5) * W * (big ? .03 : .018), vy: -(Math.random() * H * .028 + H * .008),
-          s: (6 + Math.random() * 8) * devicePixelRatio * (big ? 1.3 : 1), r: Math.random() * 6, vr: (Math.random() - .5) * .4,
-          c: cols[i % cols.length], life: 1,
+          x: W * (.5 - wide / 2 + Math.random() * wide), y: H * (big ? .4 + Math.random() * .25 : .45),
+          vx: (Math.random() - .5) * W * (big ? .04 : .018), vy: -(Math.random() * H * (big ? .045 : .028) + H * .008),
+          s: (6 + Math.random() * 8) * devicePixelRatio * (big ? 2 : 1), r: Math.random() * 6, vr: (Math.random() - .5) * .4,
+          c: cols[i % cols.length], life: 1, d: big ? .004 : .006,
         });
       }
       if (!running) { running = true; requestAnimationFrame(step); }
@@ -666,7 +667,7 @@
       const H = cv.height;
       cx.clearRect(0, 0, cv.width, H);
       parts.forEach(p => {
-        p.vy += H * .0009; p.vx *= .99; p.x += p.vx; p.y += p.vy; p.r += p.vr; p.life -= .006;
+        p.vy += H * .0009; p.vx *= .99; p.x += p.vx; p.y += p.vy; p.r += p.vr; p.life -= p.d;
         cx.save(); cx.globalAlpha = Math.max(0, p.life); cx.translate(p.x, p.y); cx.rotate(p.r);
         cx.fillStyle = p.c; cx.fillRect(-p.s / 2, -p.s / 4, p.s, p.s / 2); cx.restore();
       });
