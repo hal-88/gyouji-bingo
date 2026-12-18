@@ -34,7 +34,7 @@
   body.mode-board #b-shuffle { display: none; }
 
   /* 2×3 の紙（1人1枚）。A4 1枚が1チームの4人分：たて長2枚と横長2枚。
-     年1回の行事が1つだけ、はじめから書いてある（字の向きで、紙の向きがわかる） */
+     年1回の行事と年2〜3回の行事が1つずつ、はじめから書いてある（字の向きで、紙の向きがわかる） */
   .piece-page { gap: 4mm; }
   .piece-row { display: flex; gap: 4mm; }
   .piece { border: 1px dashed #8a93d6; display: flex; align-items: center; justify-content: center; position: relative; }
@@ -85,7 +85,9 @@
   // タイトルの「ビンゴ」だけ本編と同じ太い字にする
   const title = CFG.title.replace(/ビンゴ$/, '<b>ビンゴ</b>');
 
-  // 紙に1つだけ書いておく行事：出にくい行事（年の回数が少ない順）から人数ぶん、かぶりなしでえらぶ。
+  // 紙にはじめから書いておく行事は1枚に2つ：
+  //   ① 出にくい行事（年の回数が少ない順）から人数ぶん、かぶりなしでえらぶ（年1回＝赤い玉）
+  //   ② 年2〜3回の行事（水色の玉）から人数ぶん、かぶりなしでえらぶ（12/18 ゆぐ「あと1つずつ、年2〜3回の中から被らないように」）
   // えらび方は「たね」で決まり、ブラウザに保存（開き直しても同じ紙が出る。「行事を入れかえる」で変わる）
   const SEED_KEY = 'gyouji-bingo-print-seed';
   function rng(seed) { return () => { seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed);
@@ -93,6 +95,12 @@
   function pickRare(rand) {
     const list = window.BINGO_EVENTS.filter(e => !e.first).map(e => ({ name: e.name, count: e.count || e.months.length, r: rand() }));
     list.sort((a, b) => a.count - b.count || a.r - b.r);
+    return list.slice(0, people);
+  }
+  function pickMid(rand) {
+    const list = window.BINGO_EVENTS.filter(e => !e.first).map(e => ({ name: e.name, count: e.count || e.months.length, r: rand() }))
+      .filter(e => e.count >= 2 && e.count <= 3);
+    list.sort((a, b) => a.r - b.r);
     return list.slice(0, people);
   }
 
@@ -113,11 +121,13 @@
   function build() {
     let seed = Number(localStorage.getItem(SEED_KEY));
     if (!seed) { seed = Math.floor(Math.random() * 1e9) + 1; localStorage.setItem(SEED_KEY, seed); }
-    const rand = rng(seed), rare = pickRare(rand);
+    const rand = rng(seed), rare = pickRare(rand), mid = pickMid(rand);
     let html = '', k = 0;
     const piece = dir => {
-      const at = Math.floor(rand() * 6), e = rare[k++];
-      return `<div class="piece ${dir}"><div class="g23">${Array.from({ length: 6 }, (_, i) => `<div>${i === at ? label(e.name) : ''}</div>`).join('')}</div></div>`;
+      const at = Math.floor(rand() * 6), at2 = (at + 1 + Math.floor(rand() * 5)) % 6;   // ちがう2マス
+      const e = rare[k], m = mid[k]; k++;
+      const cell = i => i === at ? label(e.name) : (m && i === at2) ? label(m.name) : '';
+      return `<div class="piece ${dir}"><div class="g23">${Array.from({ length: 6 }, (_, i) => `<div>${cell(i)}</div>`).join('')}</div></div>`;
     };
     // 2×3 の紙：A4 1枚に1チームの4人分（たて長2枚・横長2枚）
     for (let t = 0; t < CFG.teams; t++) {
@@ -146,7 +156,7 @@
     document.getElementById('b-piece').classList.toggle('off', m !== 'piece');
     document.getElementById('b-board').classList.toggle('off', m !== 'board');
     note.textContent = m === 'piece'
-      ? `${people}人分（A4 ${CFG.teams}枚）。1枚が1チームの4人分。点線で切ってくばる。年1回の行事が1つずつ書いてある`
+      ? `${people}人分（A4 ${CFG.teams}枚）。1枚が1チームの4人分。点線で切ってくばる。年1回の行事と年2〜3回の行事が1つずつ書いてある`
       : `${CFG.teams}チーム分（A4 ${CFG.teams}枚）`;
   }
   document.getElementById('b-piece').onclick = () => mode('piece');

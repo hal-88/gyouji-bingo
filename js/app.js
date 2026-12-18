@@ -126,8 +126,8 @@
     // まん中のマス：「忘年会」（1球目で出るので、3枚目の絵ではまだ〇なし・4枚目で〇）
     const CENTER = FIRST ? FIRST.name : 'フリー';
     const FREE = `<div class="free hit">${CENTER}</div>`, FREE0 = FIRST ? `<div class="free">${CENTER}</div>` : FREE;
-    // 2×3 の紙の絵：1マスだけ、はじめから行事が書いてある
-    const cells6 = at => Array.from({ length: 6 }, (_, i) => i === at ? '<div class="pre">書いて<br>ある</div>' : '<div>？</div>').join('');
+    // 2×3 の紙の絵：2マスだけ、はじめから行事が書いてある（年1回と年2〜3回が1つずつ）
+    const cells6 = (at, at2) => Array.from({ length: 6 }, (_, i) => i === at || i === at2 ? '<div class="pre">書いて<br>ある</div>' : '<div>？</div>').join('');
     const slides = [
       {
         step: 'その1', h: '4人で<br>1チームになろう',
@@ -136,8 +136,8 @@
       },
       {
         step: 'その2', h: '2×3の紙に<br>行事を書こう',
-        p: '1人1枚。<strong>行事</strong>が1つ書いてあります。<br><strong>4月〜12月</strong>の行事を思い出して、<br>あと5つ書こう。<br>同じ行事が入らないように相談してね。',
-        pic: `<div class="pic-two"><div><div class="sheet tilt"><div class="paper paper-yoko">${cells6(4)}</div></div><b>横長</b></div><div><div class="sheet"><div class="paper paper-tate">${cells6(1)}</div></div><b>たて長</b></div></div>`,
+        p: '1人1枚。<strong>行事</strong>が2つ書いてあります。<br><strong>4月〜12月</strong>の行事を思い出して、<br>あと4つ書こう。<br>同じ行事が入らないように相談してね。',
+        pic: `<div class="pic-two"><div><div class="sheet tilt"><div class="paper paper-yoko">${cells6(4, 0)}</div></div><b>横長</b></div><div><div class="sheet"><div class="paper paper-tate">${cells6(1, 4)}</div></div><b>たて長</b></div></div>`,
       },
       {
         step: 'その3', h: '4枚を台紙に<br>貼ったら完成',
